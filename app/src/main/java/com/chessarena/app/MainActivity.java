@@ -11,6 +11,12 @@ import android.graphics.Color;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.functions.FirebaseFunctions;
+import com.google.android.gms.tasks.Task;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -18,11 +24,14 @@ public class MainActivity extends Activity {
     private WebView web;
     private FirebaseAuth auth;
     private FirebaseFirestore db;
+    private FirebaseFunctions cloud;
+    private ListenerRegistration gameListener;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
+        cloud = FirebaseFunctions.getInstance();
         Window w = getWindow();
         w.setStatusBarColor(Color.rgb(6,19,38));
         w.setNavigationBarColor(Color.rgb(4,12,24));
@@ -70,14 +79,92 @@ public class MainActivity extends Activity {
             Map<String,Object> initial = new HashMap<>();
             initial.put("displayName", name);
             initial.put("avatar", avatar);
-            initial.put("email", user.getEmail());
+            initial.put("uid", user.getUid());
+            initial.put("elo", 1000); initial.put("rank", "Piyon");
+            initial.put("wins", 0); initial.put("losses", 0); initial.put("draws", 0);
+            initial.put("totalGames", 0); initial.put("gold", 0);
+            initial.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             initial.put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             if (!doc.exists()) db.collection("users").document(user.getUid()).set(initial);
             js("onCloudProfileLoaded", name, avatar);
         }).addOnFailureListener(e -> js("onCloudProfileError", e.getLocalizedMessage()));
     }
 
+
+    private void jsJson(String function, String json) {
+        String call = "window." + function + " && window." + function + "(" + json + ");";
+        runOnUiThread(() -> web.evaluateJavascript(call, null));
+    }
+    private void callCloud(String name, Map<String,Object> data, String callback) {
+        cloud.getHttpsCallable(name).call(data).addOnSuccessListener(result -> {
+            Object value = result.getData();
+            jsJson(callback, value == null ? "{}" : new org.json.JSONArray().put(value).toString().substring(1, new org.json.JSONArray().put(value).toString().length()-1));
+        }).addOnFailureListener(e -> js(callback, "{\"error\":\""+e.getLocalizedMessage()+"\"}"));
+    }
+    private String safeJson(Object value) {
+        try { return org.json.JSONObject.quote(value == null ? "" : String.valueOf(value)); }
+        catch(Exception e) { return "\"\""; }
+    }
+    private void loadLeaderboard(String tab) {
+        Query query = db.collection("users").orderBy("elo", Query.Direction.DESCENDING).limit(50);
+        query.get().addOnSuccessListener(snapshot -> {
+            JSONArray arr = new JSONArray();
+            for (com.google.firebase.firestore.DocumentSnapshot d : snapshot.getDocuments()) {
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("uid", d.getId()); o.put("name", d.getString("displayName"));
+                    o.put("avatar", d.getString("avatar")); o.put("elo", d.getLong("elo") == null ? 1000 : d.getLong("elo"));
+                    o.put("rank", d.getString("rank")); o.put("wins", d.getLong("wins") == null ? 0 : d.getLong("wins"));
+                    arr.put(o);
+                } catch(Exception ignored) {}
+            }
+            jsJson("onLeaderboardLoaded", arr.toString());
+        }).addOnFailureListener(e -> js("onCloudError", e.getLocalizedMessage()));
+    }
+    private void loadFriendRequests() {
+        FirebaseUser user=auth.getCurrentUser(); if(user==null)return;
+        db.collection("friendRequests").whereEqualTo("to",user.getUid()).whereEqualTo("status","pending").get()
+          .addOnSuccessListener(s->{JSONArray a=new JSONArray();for(com.google.firebase.firestore.DocumentSnapshot d:s.getDocuments()){JSONObject o=new JSONObject();try{o.put("id",d.getId());o.put("from",d.getString("from"));a.put(o);}catch(Exception ignored){}}jsJson("onFriendRequestsLoaded",a.toString());});
+    }
+    private void loadFriends() {
+        FirebaseUser user=auth.getCurrentUser(); if(user==null)return;
+        db.collection("friends").whereEqualTo("userId",user.getUid()).get().addOnSuccessListener(s->{
+            JSONArray a=new JSONArray(); for(com.google.firebase.firestore.DocumentSnapshot d:s.getDocuments()) {
+                String friend=d.getString("friendId"); if(friend!=null) {
+                    db.collection("users").document(friend).get().addOnSuccessListener(p->{JSONObject o=new JSONObject();try{o.put("uid",friend);o.put("name",p.getString("displayName"));o.put("avatar",p.getString("avatar"));o.put("elo",p.getLong("elo")==null?1000:p.getLong("elo"));js("onFriendItem",o.toString());}catch(Exception ignored){}});
+                }
+            }
+            js("onFriendsLoaded","true");
+        });
+    }
+    private void watchGame(String gameId) {
+        if(gameListener!=null)gameListener.remove();
+        gameListener=db.collection("games").document(gameId).addSnapshotListener((doc,error)->{
+            if(error!=null){js("onCloudError",error.getLocalizedMessage());return;}
+            if(doc==null||!doc.exists())return;
+            JSONObject o=new JSONObject();
+            try{o.put("id",doc.getId());o.put("fen",doc.getString("fen"));o.put("status",doc.getString("status"));o.put("turn",doc.getString("turn"));o.put("result",doc.getString("result"));o.put("moves",doc.get("moves"));o.put("players",doc.get("players"));o.put("timeControl",doc.getLong("timeControl"));jsJson("onGameUpdate",o.toString());}catch(Exception ignored){}
+        });
+    }
+
     private class AuthBridge {
+
+        @JavascriptInterface public void loadLeaderboard(String tab) { MainActivity.this.loadLeaderboard(tab); }
+        @JavascriptInterface public void loadFriends() { MainActivity.this.loadFriends(); }
+        @JavascriptInterface public void loadFriendRequests() { MainActivity.this.loadFriendRequests(); }
+        @JavascriptInterface public void watchGame(String gameId) { MainActivity.this.watchGame(gameId); }
+        @JavascriptInterface public void joinQueue(String timeControl, String rated) {
+            Map<String,Object> d=new HashMap<>(); d.put("timeControl",Integer.parseInt(timeControl)); d.put("rated",Boolean.parseBoolean(rated)); callCloud("joinQueue",d,"onQueueResult");
+        }
+        @JavascriptInterface public void leaveQueue() { callCloud("leaveQueue",new HashMap<>(),"onQueueResult"); }
+        @JavascriptInterface public void submitMove(String gameId,String from,String to,String promotion) {
+            Map<String,Object>d=new HashMap<>();d.put("gameId",gameId);d.put("from",from);d.put("to",to);d.put("promotion",promotion);callCloud("submitMove",d,"onMoveResult");
+        }
+        @JavascriptInterface public void sendFriendRequest(String targetUid) { Map<String,Object>d=new HashMap<>();d.put("targetUid",targetUid);callCloud("sendFriendRequest",d,"onFriendAction"); }
+        @JavascriptInterface public void respondFriendRequest(String requestId,String accept) { Map<String,Object>d=new HashMap<>();d.put("requestId",requestId);d.put("accept",Boolean.parseBoolean(accept));callCloud("respondFriendRequest",d,"onFriendAction"); }
+        @JavascriptInterface public void sendGameInvite(String targetUid,String timeControl) { Map<String,Object>d=new HashMap<>();d.put("targetUid",targetUid);d.put("timeControl",Integer.parseInt(timeControl));callCloud("sendGameInvite",d,"onInviteAction"); }
+        @JavascriptInterface public void respondGameInvite(String inviteId,String accept) { Map<String,Object>d=new HashMap<>();d.put("inviteId",inviteId);d.put("accept",Boolean.parseBoolean(accept));callCloud("respondGameInvite",d,"onInviteAction"); }
+
         @JavascriptInterface public void signIn(String email, String password) {
             auth.signInWithEmailAndPassword(email.trim(), password).addOnCompleteListener(task -> {
                 if (task.isSuccessful()) sendAuthResult(true, "Giriş başarılı.", auth.getCurrentUser());
@@ -110,7 +197,6 @@ public class MainActivity extends Activity {
             Map<String,Object> data = new HashMap<>();
             data.put("displayName", name);
             data.put("avatar", avatar);
-            data.put("email", user.getEmail());
             data.put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             db.collection("users").document(user.getUid()).set(data, com.google.firebase.firestore.SetOptions.merge())
                 .addOnSuccessListener(v -> js("onCloudProfileSaved", "Profil buluta kaydedildi."))
