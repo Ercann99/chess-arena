@@ -32,7 +32,13 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(new AuthBridge(), "ChessAuth");
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                AuthBridge bridge = new AuthBridge();
+                bridge.currentUser();
+            }
+        });
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
@@ -43,7 +49,8 @@ public class MainActivity extends Activity {
             .append(function).append("(");
         for (int i=0;i<args.length;i++) {
             if (i>0) call.append(",");
-            call.append(org.json.JSONObject.quote(args[i] == null ? "" : args[i]));
+            if ("onNativeAuthResult".equals(function) && i == 0) call.append(args[i]);
+            else call.append(org.json.JSONObject.quote(args[i] == null ? "" : args[i]));
         }
         call.append(");");
         runOnUiThread(() -> web.evaluateJavascript(call.toString(), null));
