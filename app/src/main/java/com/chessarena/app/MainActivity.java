@@ -227,6 +227,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void sendGameInvite(String targetUid,String timeControl) { Map<String,Object>d=new HashMap<>();d.put("targetUid",targetUid);d.put("timeControl",Integer.parseInt(timeControl));callCloud("sendGameInvite",d,"onInviteAction"); }
         @JavascriptInterface public void respondGameInvite(String inviteId,String accept) { Map<String,Object>d=new HashMap<>();d.put("inviteId",inviteId);d.put("accept",Boolean.parseBoolean(accept));callCloud("respondGameInvite",d,"onInviteAction"); }
 
+        @JavascriptInterface public void deleteAccount() {
+            FirebaseUser user=auth.getCurrentUser();
+            if(user==null){js("onNativeAuthResult","false","Önce giriş yapın.","");return;}
+            String uid=user.getUid();
+            db.collection("users").document(uid).delete().addOnCompleteListener(cleanup ->
+                user.delete().addOnCompleteListener(task -> {
+                    if(task.isSuccessful()) js("onNativeAuthResult","true","Hesap silindi.","");
+                    else js("onNativeAuthResult","false","Hesap silinemedi. Güvenlik nedeniyle yeniden giriş yapmanız gerekebilir.","");
+                })
+            );
+        }
         @JavascriptInterface public void signIn(String email, String password) {
             auth.signInWithEmailAndPassword(email.trim(), password).addOnCompleteListener(task -> {
                 if (task.isSuccessful()) sendAuthResult(true, "Giriş başarılı.", auth.getCurrentUser());
