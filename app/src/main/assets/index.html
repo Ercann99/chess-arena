@@ -18,6 +18,7 @@ button{font:inherit;cursor:pointer;color:inherit}.app{max-width:560px;margin:aut
  <div class="hero"><div class="horse">♞</div><h1>Bir sonraki hamleniz...</h1><p>Stratejini belirle, tahtada göster.</p></div>
  <div class="section-title">OYUN SÜRESİ</div>
  <div class="time-options" id="times"><button data-min="3">3 dk</button><button data-min="5" class="selected">5 dk</button><button data-min="10">10 dk</button><button data-min="20">20 dk</button><button data-min="30">30 dk</button></div>
+ <div class="section-title">ONLINE OYUN TÜRÜ</div><div class="time-options" style="margin-bottom:12px"><button id="rankedMode" class="selected" onclick="setRankedMode(true)">Dereceli</button><button id="unrankedMode" onclick="setRankedMode(false)">Derecesiz</button></div>
  <div class="section-title">OYUN MODLARI</div>
  <div class="cards">
   <button class="mode" onclick="onlinePlay()"><span class="symbol">♟</span><span><strong>Online Oyna</strong><small>Dereceli veya derecesiz maç — çevrimiçi altyapı sonraki aşamada</small></span></button>
@@ -86,7 +87,7 @@ button{font:inherit;cursor:pointer;color:inherit}.app{max-width:560px;margin:aut
 <div id="toast" style="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#203852;border:1px solid #b28c4d;padding:11px 16px;border-radius:12px;display:none;max-width:90%;text-align:center;font-size:13px;z-index:5"></div>
 <script src="chess.js"></script>
 <script>
-let game=null, selected=null, legal=[], minutes=5, whiteSeconds=300, blackSeconds=300, timer=null, finished=false, mode='Yerel iki oyuncu', signedIn=false, onlineGameId=null, onlineColor='white';let undoLeft=2,drawLeft=2,restartLeft=1,chatMuted=false;
+let game=null, selected=null, legal=[], minutes=5, whiteSeconds=300, blackSeconds=300, timer=null, finished=false, mode='Yerel iki oyuncu', signedIn=false, onlineGameId=null, onlineColor='white', rankedMode=true;let undoLeft=2,drawLeft=2,restartLeft=1,chatMuted=false;
 const glyph={'wK':'♔','wQ':'♕','wR':'♖','wB':'♗','wN':'♘','wP':'♙','bK':'♚','bQ':'♛','bR':'♜','bB':'♝','bN':'♞','bP':'♟'};
 const files='abcdefgh';
 function showFriends(){if(!signedIn){toast('Arkadaşlarını görmek için önce profilinden giriş yap.');openPanel('profile');return}['home','ranking','game'].forEach(id=>document.getElementById(id).classList.remove('active'));document.getElementById('friendScreen').classList.add('active');document.getElementById('friendsList').innerHTML='Yükleniyor…';document.getElementById('friendRequests').innerHTML='Yükleniyor…';document.getElementById('gameInvites').innerHTML='Yükleniyor…';ChessAuth.loadFriends();ChessAuth.loadFriendRequests();ChessAuth.loadGameInvites()}
@@ -139,7 +140,8 @@ function quickChat(v){if(!chatMuted)appendChat('Oyuncu: '+v)}
 function appendChat(v){const el=document.getElementById('chatlog');if(el.textContent==='Sohbet henüz başlamadı.')el.textContent='';const line=document.createElement('div');line.textContent=v;el.appendChild(line);el.scrollTop=el.scrollHeight}
 
 
-function onlinePlay(){if(!signedIn){toast('Online oynamak için profilinden ücretsiz hesap oluştur veya giriş yap.');openPanel('profile');return}toast('Sana uygun rakip aranıyor…');ChessAuth.joinQueue(String(minutes),'true');ChessAuth.watchQueue()}
+function setRankedMode(v){rankedMode=!!v;document.getElementById('rankedMode').classList.toggle('selected',rankedMode);document.getElementById('unrankedMode').classList.toggle('selected',!rankedMode)}
+function onlinePlay(){if(!signedIn){toast('Online oynamak için profilinden ücretsiz hesap oluştur veya giriş yap.');openPanel('profile');return}toast((rankedMode?'Dereceli':'Derecesiz')+' rakip aranıyor…');ChessAuth.joinQueue(String(minutes),String(rankedMode));ChessAuth.watchQueue()}
 function startOnlineGame(id,color){onlineGameId=id;onlineColor=color||'white';mode='Online Oyna';document.getElementById('modeLabel').textContent='Online Oyna';document.getElementById('blackPlayer').querySelector('span').textContent='♚ Rakip';document.getElementById('home').classList.remove('active');document.getElementById('friendScreen').classList.remove('active');document.getElementById('game').classList.add('active');newGame();ChessAuth.watchGame(id);setStatus('Rakip bağlandı. İyi oyunlar!')}
 window.onQueueResult=function(d){if(d.error){toast(d.error);return}if(d.status==='waiting'){toast('Rakip aranıyor. Uygulamayı açık tut.');return}if(d.status==='matched'&&d.gameId){toast('Rakip bulundu! Maç başlıyor.');startOnlineGame(d.gameId,d.color)}};
 window.onGameUpdate=function(d){if(!d||!d.fen)return;if(!game||mode!=='Online Oyna')return;game=new Chess(d.fen);render();if(d.status==='finished'){finishMatch(d.result==='draw'?'Beraberlik':'Maç tamamlandı',d.result==='draw'?'Oyun berabere bitti.':'Maç sonucu kaydedildi.')}else if(game.turn()===(onlineColor==='white'?'w':'b'))setStatus('Sıra sende.');else setStatus('Rakibin hamlesi bekleniyor…')};
