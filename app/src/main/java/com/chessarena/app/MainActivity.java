@@ -99,7 +99,11 @@ public class MainActivity extends Activity {
         cloud.getHttpsCallable(name).call(data).addOnSuccessListener(result -> {
             Object value = result.getData();
             jsJson(callback, value == null ? "{}" : org.json.JSONObject.wrap(value).toString());
-        }).addOnFailureListener(e -> jsJson(callback, "{\\"error\\":"+org.json.JSONObject.quote(e.getLocalizedMessage()==null?"İşlem başarısız":e.getLocalizedMessage())+"}"));
+        }).addOnFailureListener(e -> {
+            JSONObject err = new JSONObject();
+            try { err.put("error", e.getLocalizedMessage() == null ? "İşlem başarısız" : e.getLocalizedMessage()); } catch(Exception ignored) {}
+            jsJson(callback, err.toString());
+        });
     }
     private String safeJson(Object value) {
         try { return org.json.JSONObject.quote(value == null ? "" : String.valueOf(value)); }
