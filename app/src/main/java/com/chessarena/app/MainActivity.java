@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
         db.collection("friends").whereEqualTo("userId",user.getUid()).get().addOnSuccessListener(s->{
             JSONArray a=new JSONArray(); for(com.google.firebase.firestore.DocumentSnapshot d:s.getDocuments()) {
                 String friend=d.getString("friendId"); if(friend!=null) {
-                    db.collection("users").document(friend).get().addOnSuccessListener(p->{JSONObject o=new JSONObject();try{o.put("uid",friend);o.put("name",p.getString("displayName"));o.put("avatar",p.getString("avatar"));o.put("elo",p.getLong("elo")==null?1000:p.getLong("elo"));js("onFriendItem",o.toString());}catch(Exception ignored){}});
+                    db.collection("users").document(friend).get().addOnSuccessListener(p->{JSONObject o=new JSONObject();try{o.put("uid",friend);o.put("name",p.getString("displayName"));o.put("avatar",p.getString("avatar"));o.put("elo",p.getLong("elo")==null?1000:p.getLong("elo"));jsJson("onFriendItem",o.toString());}catch(Exception ignored){}});
                 }
             }
             js("onFriendsLoaded","true");
