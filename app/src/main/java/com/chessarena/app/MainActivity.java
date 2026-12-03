@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
 
     private void searchPlayers(String term) {
         String q=term==null?"":term.trim(); if(q.length()<2){jsJson("onPlayerSearchLoaded","[]");return;}
-        db.collection("users").orderBy("displayName").startAt(q).endAt(q+"\\uf8ff").limit(20).get().addOnSuccessListener(s->{
+        db.collection("users").orderBy("displayName").startAt(q).endAt(q+Character.toString((char)0xf8ff)).limit(20).get().addOnSuccessListener(s->{
             JSONArray a=new JSONArray();FirebaseUser me=auth.getCurrentUser();
             for(com.google.firebase.firestore.DocumentSnapshot d:s.getDocuments()){if(me!=null&&d.getId().equals(me.getUid()))continue;JSONObject o=new JSONObject();try{o.put("uid",d.getId());o.put("name",d.getString("displayName"));o.put("avatar",d.getString("avatar"));o.put("elo",d.getLong("elo")==null?1000:d.getLong("elo"));a.put(o);}catch(Exception ignored){}}
             jsJson("onPlayerSearchLoaded",a.toString());
