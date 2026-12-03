@@ -119,9 +119,10 @@ public class MainActivity extends Activity {
         String field = "allTimePoints", key = null;
         if ("daily".equals(tab)) { field = "dailyPoints"; key = periodKey(false); }
         else if ("weekly".equals(tab)) { field = "weeklyPoints"; key = periodKey(true); }
+        final String sortField = field;
         Query query = db.collection("users");
         if (key != null) query = query.whereEqualTo("daily".equals(tab) ? "dailyKey" : "weeklyKey", key);
-        query = query.orderBy(field, Query.Direction.DESCENDING).limit(50);
+        query = query.orderBy(sortField, Query.Direction.DESCENDING).limit(50);
         query.get().addOnSuccessListener(snapshot -> {
             JSONArray arr = new JSONArray();
             for (com.google.firebase.firestore.DocumentSnapshot d : snapshot.getDocuments()) {
@@ -129,7 +130,7 @@ public class MainActivity extends Activity {
                 try {
                     o.put("uid", d.getId()); o.put("name", d.getString("displayName"));
                     o.put("avatar", d.getString("avatar")); o.put("elo", d.getLong("elo") == null ? 1000 : d.getLong("elo"));
-                    o.put("rank", d.getString("rank")); o.put("points", d.getLong(field) == null ? 0 : d.getLong(field));
+                    o.put("rank", d.getString("rank")); o.put("points", d.getLong(sortField) == null ? 0 : d.getLong(sortField));
                     arr.put(o);
                 } catch(Exception ignored) {}
             }
