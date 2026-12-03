@@ -19,6 +19,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Date;
+import java.util.Locale;
+import java.util.Calendar;
+import java.util.TimeZone;
+import java.text.SimpleDateFormat;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -83,6 +88,7 @@ public class MainActivity extends Activity {
             initial.put("elo", 1000); initial.put("rank", "Piyon");
             initial.put("wins", 0); initial.put("losses", 0); initial.put("draws", 0);
             initial.put("totalGames", 0); initial.put("gold", 0);
+            initial.put("dailyKey", ""); initial.put("dailyPoints", 0); initial.put("weeklyKey", ""); initial.put("weeklyPoints", 0); initial.put("allTimePoints", 0);
             initial.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             initial.put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             if (!doc.exists()) db.collection("users").document(user.getUid()).set(initial);
@@ -110,7 +116,12 @@ public class MainActivity extends Activity {
         catch(Exception e) { return "\"\""; }
     }
     private void loadLeaderboard(String tab) {
-        Query query = db.collection("users").orderBy("elo", Query.Direction.DESCENDING).limit(50);
+        String field = "allTimePoints", key = null;
+        if ("daily".equals(tab)) { field = "dailyPoints"; key = periodKey(false); }
+        else if ("weekly".equals(tab)) { field = "weeklyPoints"; key = periodKey(true); }
+        Query query = db.collection("users");
+        if (key != null) query = query.whereEqualTo("daily".equals(tab) ? "dailyKey" : "weeklyKey", key);
+        query = query.orderBy(field, Query.Direction.DESCENDING).limit(50);
         query.get().addOnSuccessListener(snapshot -> {
             JSONArray arr = new JSONArray();
             for (com.google.firebase.firestore.DocumentSnapshot d : snapshot.getDocuments()) {
@@ -118,12 +129,18 @@ public class MainActivity extends Activity {
                 try {
                     o.put("uid", d.getId()); o.put("name", d.getString("displayName"));
                     o.put("avatar", d.getString("avatar")); o.put("elo", d.getLong("elo") == null ? 1000 : d.getLong("elo"));
-                    o.put("rank", d.getString("rank")); o.put("wins", d.getLong("wins") == null ? 0 : d.getLong("wins"));
+                    o.put("rank", d.getString("rank")); o.put("points", d.getLong(field) == null ? 0 : d.getLong(field));
                     arr.put(o);
                 } catch(Exception ignored) {}
             }
             jsJson("onLeaderboardLoaded", arr.toString());
         }).addOnFailureListener(e -> js("onCloudError", e.getLocalizedMessage()));
+    }
+    private String periodKey(boolean weekly) {
+        TimeZone tz=TimeZone.getTimeZone("Europe/Istanbul");
+        SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd",Locale.US);fmt.setTimeZone(tz);
+        Calendar cal=Calendar.getInstance(tz);if(weekly){int day=cal.get(Calendar.DAY_OF_WEEK);int back=(day+5)%7;cal.add(Calendar.DAY_OF_MONTH,-back);}
+        return fmt.format(cal.getTime());
     }
     private void loadFriendRequests() {
         FirebaseUser user=auth.getCurrentUser(); if(user==null)return;
