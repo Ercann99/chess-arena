@@ -1,3 +1,4 @@
+// Chess Arena trusted Firebase backend. All match state changes are validated here.
 const functions=require("firebase-functions");
 const admin=require("firebase-admin");
 const {Chess}=require("chess.js");
