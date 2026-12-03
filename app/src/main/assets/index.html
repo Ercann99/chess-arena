@@ -74,7 +74,7 @@ button{font:inherit;cursor:pointer;color:inherit}.app{max-width:560px;margin:aut
 <div style="display:flex;gap:7px;margin-top:7px"><button class="secondary" style="flex:1" onclick="authSignIn()">Giriş yap</button><button class="secondary" style="flex:1" onclick="authSignUp()">Kayıt ol</button></div>
 <button class="secondary" style="width:100%;margin-top:7px" onclick="authReset()">Şifremi unuttum</button>
 </div>
-<button id="authLogout" class="secondary hidden" style="width:100%;margin-top:7px" onclick="authSignOut()">Oturumu kapat</button>
+<button id="authLogout" class="secondary hidden" style="width:100%;margin-top:7px" onclick="authSignOut()">Oturumu kapat</button><button id="authDelete" class="secondary hidden" style="width:100%;margin-top:7px;color:#ff9a9a" onclick="authDelete()">Hesabımı sil</button>
 </div>
 <p style="color:var(--gold);font-size:12px;margin-top:14px">KULLANICI ADI</p><div style="display:flex;gap:7px"><input id="nameInput" maxlength="18" placeholder="Kullanıcı adın" style="flex:1;min-width:0;padding:10px;border-radius:9px"><button class="secondary" onclick="saveProfile()">Kaydet</button></div>
 <p style="color:var(--gold);font-size:12px;margin-top:14px">AVATAR SEÇ</p><div style="display:flex;justify-content:space-around"><button class="secondary" onclick="chooseAvatar('♞')">♞</button><button class="secondary" onclick="chooseAvatar('♛')">♛</button><button class="secondary" onclick="chooseAvatar('♜')">♜</button><button class="secondary" onclick="chooseAvatar('♝')">♝</button><button class="secondary" onclick="chooseAvatar('♟')">♟</button></div>
@@ -162,7 +162,8 @@ function authSignIn(){const v=authEmailAndPassword();if(!v)return;if(v.password.
 function authSignUp(){const v=authEmailAndPassword();if(!v)return;if(v.password.length<6){toast('Şifre en az 6 karakter olmalı.');return}if(window.ChessAuth)ChessAuth.signUp(v.email,v.password);else toast('Hesap servisi kullanılamıyor.')}
 function authReset(){const email=document.getElementById('authEmail').value.trim();if(!email||!email.includes('@')){toast('Önce e-posta adresinizi girin.');return}if(window.ChessAuth)ChessAuth.resetPassword(email)}
 function authSignOut(){if(window.ChessAuth)ChessAuth.signOut()}
-window.onNativeAuthResult=function(ok,message,email){signedIn=!!email;const status=document.getElementById('authStatus');if(status)status.textContent=message+(email?' ('+email+')':'');const form=document.getElementById('authForm');const logout=document.getElementById('authLogout');if(form)form.classList.toggle('hidden',!!email);if(logout)logout.classList.toggle('hidden',!email);if(ok)toast(message);else toast(message)};
+function authDelete(){if(!confirm('Hesabın ve bulut profilin kalıcı olarak silinsin mi?'))return;if(window.ChessAuth)ChessAuth.deleteAccount()}
+window.onNativeAuthResult=function(ok,message,email){signedIn=!!email;const status=document.getElementById('authStatus');if(status)status.textContent=message+(email?' ('+email+')':'');const form=document.getElementById('authForm');const logout=document.getElementById('authLogout');if(form)form.classList.toggle('hidden',!!email);if(logout)logout.classList.toggle('hidden',!email);const del=document.getElementById('authDelete');if(del)del.classList.toggle('hidden',!email);if(ok)toast(message);else toast(message)};
 window.onCloudProfileLoaded=function(name,avatar){localStorage.setItem('ca-name',name);localStorage.setItem('ca-avatar',avatar);if(typeof loadProfile==='function')loadProfile();if(signedIn&&window.ChessAuth)ChessAuth.loadLeaderboard('all');};
 window.onCloudProfileSaved=function(message){toast(message);};
 window.onCloudProfileError=function(message){toast('Bulut profili: '+message);};
