@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "903879645032",
+    "project_id": "satranc-6f4ae",
+    "storage_bucket": "satranc-6f4ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:903879645032:android:50877776a11ea2f702e8dd",
+        "android_client_info": {
+          "package_name": "com.chessarena.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAM-vPA48ZHPuEXZKKEfZ7tazPMzTmbif8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
