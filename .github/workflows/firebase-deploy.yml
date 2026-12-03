@@ -1,0 +1,23 @@
+name: Deploy Chess Arena Firebase backend
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+          project_id: satranc-6f4ae
+      - name: Install Firebase CLI and backend packages
+        run: |
+          npm install --global firebase-tools
+          npm install --prefix functions
+      - name: Deploy secure backend, rules and indexes
+        run: firebase deploy --project satranc-6f4ae --only functions,firestore:rules,firestore:indexes --non-interactive
