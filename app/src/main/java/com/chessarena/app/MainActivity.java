@@ -137,6 +137,19 @@ public class MainActivity extends Activity {
             js("onFriendsLoaded","true");
         });
     }
+
+    private void searchPlayers(String term) {
+        String q=term==null?"":term.trim(); if(q.length()<2){jsJson("onPlayerSearchLoaded","[]");return;}
+        db.collection("users").orderBy("displayName").startAt(q).endAt(q+"\\uf8ff").limit(20).get().addOnSuccessListener(s->{
+            JSONArray a=new JSONArray();FirebaseUser me=auth.getCurrentUser();
+            for(com.google.firebase.firestore.DocumentSnapshot d:s.getDocuments()){if(me!=null&&d.getId().equals(me.getUid()))continue;JSONObject o=new JSONObject();try{o.put("uid",d.getId());o.put("name",d.getString("displayName"));o.put("avatar",d.getString("avatar"));o.put("elo",d.getLong("elo")==null?1000:d.getLong("elo"));a.put(o);}catch(Exception ignored){}}
+            jsJson("onPlayerSearchLoaded",a.toString());
+        }).addOnFailureListener(e->js("onCloudError",e.getLocalizedMessage()));
+    }
+    private void loadGameInvites() {
+        FirebaseUser u=auth.getCurrentUser();if(u==null)return;
+        db.collection("gameInvites").whereEqualTo("to",u.getUid()).whereEqualTo("status","pending").get().addOnSuccessListener(s->{JSONArray a=new JSONArray();for(com.google.firebase.firestore.DocumentSnapshot d:s.getDocuments()){JSONObject o=new JSONObject();try{o.put("id",d.getId());o.put("from",d.getString("from"));o.put("timeControl",d.getLong("timeControl"));a.put(o);}catch(Exception ignored){}}jsJson("onGameInvitesLoaded",a.toString());});
+    }
     private void watchQueue() {
         FirebaseUser user=auth.getCurrentUser(); if(user==null)return;
         if(queueListener!=null)queueListener.remove();
@@ -162,6 +175,8 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void loadLeaderboard(String tab) { MainActivity.this.loadLeaderboard(tab); }
         @JavascriptInterface public void loadFriends() { MainActivity.this.loadFriends(); }
+        @JavascriptInterface public void searchPlayers(String q) { MainActivity.this.searchPlayers(q); }
+        @JavascriptInterface public void loadGameInvites() { MainActivity.this.loadGameInvites(); }
         @JavascriptInterface public void loadFriendRequests() { MainActivity.this.loadFriendRequests(); }
         @JavascriptInterface public void watchGame(String gameId) { MainActivity.this.watchGame(gameId); }
         @JavascriptInterface public void watchQueue() { MainActivity.this.watchQueue(); }
