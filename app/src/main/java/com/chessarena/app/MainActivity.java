@@ -88,7 +88,7 @@ public class MainActivity extends Activity {
             initial.put("elo", 1000); initial.put("rank", "Piyon");
             initial.put("wins", 0); initial.put("losses", 0); initial.put("draws", 0);
             initial.put("totalGames", 0); initial.put("gold", 0);
-            initial.put("dailyKey", ""); initial.put("dailyPoints", 0); initial.put("weeklyKey", ""); initial.put("weeklyPoints", 0); initial.put("allTimePoints", 0);
+            initial.put("dailyKey", periodKey(false)); initial.put("dailyPoints", 0); initial.put("weeklyKey", periodKey(true)); initial.put("weeklyPoints", 0); initial.put("allTimePoints", 0);
             initial.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             initial.put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             if (!doc.exists()) db.collection("users").document(user.getUid()).set(initial);
