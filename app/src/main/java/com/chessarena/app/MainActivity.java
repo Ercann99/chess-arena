@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
             initial.put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             if (!doc.exists()) db.collection("users").document(user.getUid()).set(initial);
             js("onCloudProfileLoaded", name, avatar);
+            JSONObject stats=new JSONObject(); try { stats.put("elo",doc.exists()&&doc.getLong("elo")!=null?doc.getLong("elo"):1000); stats.put("rank",doc.exists()&&doc.getString("rank")!=null?doc.getString("rank"):"Piyon"); stats.put("wins",doc.exists()&&doc.getLong("wins")!=null?doc.getLong("wins"):0); stats.put("losses",doc.exists()&&doc.getLong("losses")!=null?doc.getLong("losses"):0); stats.put("draws",doc.exists()&&doc.getLong("draws")!=null?doc.getLong("draws"):0); stats.put("totalGames",doc.exists()&&doc.getLong("totalGames")!=null?doc.getLong("totalGames"):0); stats.put("gold",doc.exists()&&doc.getLong("gold")!=null?doc.getLong("gold"):0); jsJson("onCloudStatsLoaded",stats.toString()); } catch(Exception ignored) {}
         }).addOnFailureListener(e -> js("onCloudProfileError", e.getLocalizedMessage()));
     }
 
