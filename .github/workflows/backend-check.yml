@@ -1,0 +1,24 @@
+name: Chess Arena backend validation
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'functions/**'
+      - 'firebase.json'
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install backend dependencies
+        run: npm install --prefix functions
+      - name: Validate Cloud Functions syntax
+        run: npm --prefix functions run lint
