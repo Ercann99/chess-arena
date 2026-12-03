@@ -54,6 +54,17 @@ button{font:inherit;cursor:pointer;color:inherit}.app{max-width:560px;margin:aut
   <div id="settingsContent" style="margin-top:16px"><p>Görünüm</p><button class="secondary" style="width:100%;margin:8px 0" onclick="toggleTheme()">Açık / koyu tema değiştir</button><button class="secondary" style="width:100%" onclick="toggleBoard()">Tahta renklerini değiştir</button></div>
   <div id="profileContent" class="hidden" style="margin-top:16px;max-height:70vh;overflow:auto">
 <div style="text-align:center;padding:12px;border:1px solid var(--line);border-radius:14px"><div id="profileAvatar" style="font-size:48px;color:var(--gold)">♞</div><h2 id="profileName">Satranç Oyuncusu</h2><p>Yerel profil · Bu cihazda saklanır</p></div>
+<div style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px">
+<strong style="color:var(--gold)">Chess Arena hesabı</strong>
+<p id="authStatus" style="font-size:12px;margin:8px 0">Hesap durumunuz kontrol ediliyor...</p>
+<div id="authForm">
+<input id="authEmail" type="email" autocomplete="email" placeholder="E-posta adresi" style="width:100%;padding:11px;border-radius:9px;margin:5px 0">
+<input id="authPassword" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" style="width:100%;padding:11px;border-radius:9px;margin:5px 0">
+<div style="display:flex;gap:7px;margin-top:7px"><button class="secondary" style="flex:1" onclick="authSignIn()">Giriş yap</button><button class="secondary" style="flex:1" onclick="authSignUp()">Kayıt ol</button></div>
+<button class="secondary" style="width:100%;margin-top:7px" onclick="authReset()">Şifremi unuttum</button>
+</div>
+<button id="authLogout" class="secondary hidden" style="width:100%;margin-top:7px" onclick="authSignOut()">Oturumu kapat</button>
+</div>
 <p style="color:var(--gold);font-size:12px;margin-top:14px">KULLANICI ADI</p><div style="display:flex;gap:7px"><input id="nameInput" maxlength="18" placeholder="Kullanıcı adın" style="flex:1;min-width:0;padding:10px;border-radius:9px"><button class="secondary" onclick="saveProfile()">Kaydet</button></div>
 <p style="color:var(--gold);font-size:12px;margin-top:14px">AVATAR SEÇ</p><div style="display:flex;justify-content:space-around"><button class="secondary" onclick="chooseAvatar('♞')">♞</button><button class="secondary" onclick="chooseAvatar('♛')">♛</button><button class="secondary" onclick="chooseAvatar('♜')">♜</button><button class="secondary" onclick="chooseAvatar('♝')">♝</button><button class="secondary" onclick="chooseAvatar('♟')">♟</button></div>
 <div style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px"><strong style="color:var(--gold)">Dereceli sistem</strong><p>Başlangıç Elo: <b>1000</b> · Başlangıç rütbesi: <b>Piyon</b></p><p style="font-size:11px">Dereceli puan ve rütbe, çevrimiçi hesap ve maç sunucusu bağlandığında etkinleşecek. Şu an puan kazanılmaz veya kaybedilmez.</p></div>
@@ -105,5 +116,12 @@ function toggleMute(){chatMuted=!chatMuted;document.getElementById('muteBtn').te
 function sendChat(){if(chatMuted){toast('Sohbet kapalı.');return}const input=document.getElementById('chatInput'),v=input.value.trim();if(!v)return;appendChat('Oyuncu: '+v);input.value=''}
 function quickChat(v){if(!chatMuted)appendChat('Oyuncu: '+v)}
 function appendChat(v){const el=document.getElementById('chatlog');if(el.textContent==='Sohbet henüz başlamadı.')el.textContent='';const line=document.createElement('div');line.textContent=v;el.appendChild(line);el.scrollTop=el.scrollHeight}
+
+function authEmailAndPassword(){const email=document.getElementById('authEmail').value.trim();const password=document.getElementById('authPassword').value;if(!email||!email.includes('@')){toast('Geçerli bir e-posta adresi girin.');return null}return {email,password}}
+function authSignIn(){const v=authEmailAndPassword();if(!v)return;if(v.password.length<6){toast('Şifre en az 6 karakter olmalı.');return}if(window.ChessAuth)ChessAuth.signIn(v.email,v.password);else toast('Hesap servisi kullanılamıyor.')}
+function authSignUp(){const v=authEmailAndPassword();if(!v)return;if(v.password.length<6){toast('Şifre en az 6 karakter olmalı.');return}if(window.ChessAuth)ChessAuth.signUp(v.email,v.password);else toast('Hesap servisi kullanılamıyor.')}
+function authReset(){const email=document.getElementById('authEmail').value.trim();if(!email||!email.includes('@')){toast('Önce e-posta adresinizi girin.');return}if(window.ChessAuth)ChessAuth.resetPassword(email)}
+function authSignOut(){if(window.ChessAuth)ChessAuth.signOut()}
+window.onNativeAuthResult=function(ok,message,email){const status=document.getElementById('authStatus');if(status)status.textContent=message+(email?' ('+email+')':'');const form=document.getElementById('authForm');const logout=document.getElementById('authLogout');if(form)form.classList.toggle('hidden',!!email);if(logout)logout.classList.toggle('hidden',!email);if(ok)toast(message);else toast(message)};
 </script>
 </body></html>
