@@ -98,8 +98,8 @@ public class MainActivity extends Activity {
     private void callCloud(String name, Map<String,Object> data, String callback) {
         cloud.getHttpsCallable(name).call(data).addOnSuccessListener(result -> {
             Object value = result.getData();
-            jsJson(callback, value == null ? "{}" : new org.json.JSONArray().put(value).toString().substring(1, new org.json.JSONArray().put(value).toString().length()-1));
-        }).addOnFailureListener(e -> js(callback, "{\"error\":\""+e.getLocalizedMessage()+"\"}"));
+            jsJson(callback, value == null ? "{}" : org.json.JSONObject.wrap(value).toString());
+        }).addOnFailureListener(e -> jsJson(callback, "{\\"error\\":"+org.json.JSONObject.quote(e.getLocalizedMessage()==null?"İşlem başarısız":e.getLocalizedMessage())+"}"));
     }
     private String safeJson(Object value) {
         try { return org.json.JSONObject.quote(value == null ? "" : String.valueOf(value)); }
