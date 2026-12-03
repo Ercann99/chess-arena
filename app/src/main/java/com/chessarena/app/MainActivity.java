@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
     private FirebaseAuth auth;
     private FirebaseFirestore db;
     private FirebaseFunctions cloud;
-    private ListenerRegistration gameListener;
+    private ListenerRegistration gameListener, queueListener;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -137,6 +137,17 @@ public class MainActivity extends Activity {
             js("onFriendsLoaded","true");
         });
     }
+    private void watchQueue() {
+        FirebaseUser user=auth.getCurrentUser(); if(user==null)return;
+        if(queueListener!=null)queueListener.remove();
+        queueListener=db.collection("matchmaking").document(user.getUid()).addSnapshotListener((doc,error)->{
+            if(error!=null){js("onCloudError",error.getLocalizedMessage());return;}
+            if(doc!=null&&doc.exists()&&"matched".equals(doc.getString("status"))){
+                JSONObject o=new JSONObject();try{o.put("status","matched");o.put("gameId",doc.getString("gameId"));o.put("color","black");jsJson("onQueueResult",o.toString());}catch(Exception ignored){}
+                queueListener.remove();queueListener=null;
+            }
+        });
+    }
     private void watchGame(String gameId) {
         if(gameListener!=null)gameListener.remove();
         gameListener=db.collection("games").document(gameId).addSnapshotListener((doc,error)->{
@@ -153,6 +164,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void loadFriends() { MainActivity.this.loadFriends(); }
         @JavascriptInterface public void loadFriendRequests() { MainActivity.this.loadFriendRequests(); }
         @JavascriptInterface public void watchGame(String gameId) { MainActivity.this.watchGame(gameId); }
+        @JavascriptInterface public void watchQueue() { MainActivity.this.watchQueue(); }
         @JavascriptInterface public void joinQueue(String timeControl, String rated) {
             Map<String,Object> d=new HashMap<>(); d.put("timeControl",Integer.parseInt(timeControl)); d.put("rated",Boolean.parseBoolean(rated)); callCloud("joinQueue",d,"onQueueResult");
         }
